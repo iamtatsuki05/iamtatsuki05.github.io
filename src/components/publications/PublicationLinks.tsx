@@ -8,6 +8,10 @@ const linkKinds: Record<PublicationLinkKind, { label: string; icon: ReactNode }>
     label: 'Paper',
     icon: <path d="M7 3h7l5 5v13H7z M14 3v5h5 M10 13h6 M10 17h6" />,
   },
+  arxiv: {
+    label: 'arXiv',
+    icon: <path d="M7 3h7l5 5v13H7z M14 3v5h5 M10 12l5 6 M15 12l-5 6" />,
+  },
   doi: {
     label: 'DOI',
     icon: <path d="M10 4 8 20 M16 4l-2 16 M5 9h15 M4 15h15" />,

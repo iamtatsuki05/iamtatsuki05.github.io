@@ -15,6 +15,7 @@ describe('PublicationLinks', () => {
       expect(anchor?.textContent?.trim()).not.toBe('');
       expect(anchor?.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
     }
+    expect(screen.getByRole('link', { name: 'arXiv' })).toHaveAttribute('href', 'https://example.com/arxiv');
     expect(screen.getByRole('link', { name: 'PyPI' })).toHaveAttribute('href', 'https://example.com/pypi');
     expect(screen.getByRole('link', { name: 'Project' })).toHaveAttribute('href', 'https://example.com/project');
   });
