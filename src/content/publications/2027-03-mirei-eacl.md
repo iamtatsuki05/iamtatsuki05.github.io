@@ -9,6 +9,7 @@ refereed: true
 status: forthcoming
 authors: [Tatsuki Okada, Toru Sugimoto, Yusuke Sakai, Taro Watanabe]
 links:
+  - { kind: arxiv, url: https://arxiv.org/abs/2611.41554 }
   - { kind: model, url: https://huggingface.co/collections/iamtatsuki05/mirei }
   - { kind: code, url: https://github.com/iamtatsuki05/MIREI/tree/main }
 tags: [LLM, sentence embedding, embedding, LLM2Vec, research]

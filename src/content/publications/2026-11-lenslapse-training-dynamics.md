@@ -13,6 +13,7 @@ acceptance: { accepted: 11, submitted: 17, source: https://aclanthology.org/2026
 authors: [Tatsuki Okada, Yusuke Sakai, Taro Watanabe]
 links:
   - { kind: paper, url: https://aclanthology.org/2026.aacl-demo.9/ }
+  - { kind: arxiv, url: https://arxiv.org/abs/2611.41539 }
   - { kind: project, url: https://lenslapse.iamtatsuki05.com/about/ }
   - { kind: app, url: https://lenslapse.iamtatsuki05.com/ }
   - { kind: code, url: https://github.com/iamtatsuki05/lenslapse }

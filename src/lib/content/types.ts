@@ -31,6 +31,7 @@ export type BlogFrontmatter = z.infer<typeof BlogFrontmatter>;
 
 export const PublicationLinkKind = z.enum([
   'paper',
+  'arxiv',
   'doi',
   'post',
   'slides',
