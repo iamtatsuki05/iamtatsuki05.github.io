@@ -6,20 +6,20 @@ headerAlt: Illustration of vibe coding
 
 ## Introduction
 
-I had wanted to build a site to introduce myself for a long time, but I never found the time and kept putting it off. Lately, vibe coding, where you build software by giving instructions to tools like Claude Code or Codex in a chat, has been getting a lot of attention. I happened to have some free time, so I tried building this site that way.
+I had wanted to build a personal site to introduce myself for a long time, but I never found the time and kept putting it off. Lately, vibe coding, where you develop by giving conversational instructions to AI tools like Claude Code or Codex, has been getting a lot of attention. Once I had some free time, I tried building this site that way.
 
 ## Process
 
 Here is what I did:
 
-- Define requirements
-- Ask Codex to implement them
-- Give feedback on the generated code several times
-- Write the self-introduction and other text myself, then have an AI edit it
+- Define the requirements
+- Ask Codex to implement the site
+- Give feedback on the generated code several times and have it fixed
+- Write the self-introduction and other personal text myself, then have an AI proofread it
 
 ### Requirements definition
 
-I use ChatGPT Plus, so I started from there. I gave GPT a bullet list of page routes and the tech stack, then asked it to write up the requirements.
+I already use ChatGPT Plus, so I started there. I gave ChatGPT a bullet list of the page routes and tech stack and asked it to draft the requirements.
 
 <details>
 <summary>Prompt</summary>
@@ -291,16 +291,16 @@ Requirements definition for a personal website. A modern UI/UX built with TypeSc
 
 ### Asking Codex
 
-I installed Codex and configured it following the article below. Then I gave it the requirements and started development.
+I installed and configured Codex using the article below, then handed it the requirements to start development.
 
 https://zenn.dev/dely_jp/articles/codex-cli-matome#%E3%81%AA%E3%81%9C%E4%BB%8A%E3%80%81codex-cli%E3%81%8C%E8%A9%B1%E9%A1%8C%E3%81%AA%E3%81%AE%E3%81%8B%EF%BC%9F
 
 ### Feedback on the generated site
 
-I ran the site, pointed out anything that felt off in a few words, and let Codex fix it. I repeated that a few times.
+I ran the generated site, pointed out anything that felt off in short notes, and had Codex fix it over several rounds.
 
 ## Impressions
 
-I barely implemented anything myself, yet I had a site good enough for real use in a short time. I kept Reasoning Effort at high in ChatGPT Plus the whole time and never hit a rate limit.
+Even though I wrote almost none of the implementation myself, I ended up with a practical site in a short time. I kept Reasoning Effort (the setting that controls reasoning depth) on high in ChatGPT Plus the whole time and never hit a rate limit.
 
-With a bare minimum of hands-on experience, you can develop with a coding agent just fine. It wasn't very stressful, either.
+Developing with a coding agent works smoothly as long as you have minimal hands-on experience, and it kept the process low-stress.

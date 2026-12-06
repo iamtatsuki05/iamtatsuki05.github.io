@@ -10,80 +10,78 @@ legacyAnchors:
 
 ## 前言
 
-我喜欢 dotfiles。
+我很喜欢 dotfiles，也就是放在用户主目录下、用来配置各类工具的一组文件。
 
-与其说喜欢，不如说已经不能放着不管了。以前只要有 shell alias 和 Neovim 设置就足够了。现在不是这样。增加一台 PC、使用 Linux 环境、切换 AI Agent、跟进 CLI 工具的更新，每做一次，各个环境里装的东西就会变得更不一致一点。
+与其说是喜欢，不如说它成了让我放不下心的存在。以前只要有 Shell 的快捷别名（alias）和文本编辑器 Neovim 的配置就够用了。但这阵子随着电脑越添越多，平时还要接触 Linux 环境，一边换着用不同的 AI Agent，一边追着更新 CLI 工具，每台机器上装了什么就开始慢慢出现偏差。
 
-这种感觉也直接出现在最近的 `dotfiles` commit 里。2026-04-25 我提交了迁移到 chezmoi 和整理 Nix 相关部分的改动。在那之后，也一直在改 Nix、mise、AI Agent 设置、skill、eval、hook 这些部分。
+这种变化也直接反映在 `dotfiles` 仓库最近的 commit 里。2026-04-25 那次提交中，我迁移到了用来部署和管理主目录配置文件的 chezmoi，并把以声明式方式描述软件包和环境的 Nix 相关配置理顺了一遍。此后，除了继续调整 Nix 和负责开发工具版本管理的 mise，我也一直在折腾 AI Agent 的配置、整理工作流程的 skill、衡量其质量的 eval，以及在执行前后自动介入的 hook。
 
-现在的 dotfiles，与其说是存放配置文件的地方，不如说更接近日常的基础设施。在接触多台 PC 和多个 agent 的过程中，我逐渐觉得：不持续维护，环境很快就会变乱。下面就把最近的维护，比作打理盆栽来写一写。
+在多台电脑和多个 agent 之间来回切换的过程中，我越来越觉得 dotfiles 已经是支撑日常工作的基础设施，只要不持续打理就会很快变乱。这篇文章就把最近一直在做的这些维护工作，比作照料盆栽来聊一聊。
 
 ## 问题设定
 
-对我来说，环境不止一个。有日常使用的 macOS，有 Linux CLI 环境，有研究和课程的工作目录，AI Agent 也不只是 Codex。`codex`、`claude-code`、`copilot`、`cursor-agent`、`devin`、`hermes`、`opencode`，工具越多，就越容易在不同的前提下做着自以为相同的工作。
+我平时会在多个环境之间来回切换。除了主力 macOS，还有 Linux 的 CLI 环境，研究和课程的工作目录也各自独立。日常使用的 AI Agent 也有不少，包括 `codex`、`claude-code`、`copilot`、`cursor-agent`、`devin`、`hermes` 和 `opencode`。工具越多，就越容易出现明明在做同一件事、底层前提却不一样的情况。
 
-最朴素的做法，是在每台 PC 和每个 tool 上当场修设置。这样也能用，但很快就会出问题。你会记不清哪台 PC 装了什么，也说不清哪个 agent 在读哪个 prompt。以为装上了新版的 tool，另一个环境里却还是旧版本。
+图省事的话，直接在每台电脑、每个工具里就地修改也能跑起来，但这种做法很快就会失控。时间一长，既记不清哪台机器装了什么、哪个 agent 正在读哪份 prompt，以为更新好的工具在另一台机器上也还是旧版本。
 
-如果只有人类使用环境，还可以靠记忆补一部分。开始把工作交给 AI Agent 后，这就不行了。agent 的工作会在很大程度上受它当场能读到的设置和文件影响。环境有偏差，返回来的结果也会有偏差。
+如果只有人自己用，靠记忆还能补上一点差异；一旦把任务交给 AI Agent，agent 的输出会强烈受限于它当场能读到的配置和文件。环境一跑偏，交回来的结果也会跟着跑偏。
 
-所以，最近的 dotfiles 向这些方向靠拢：
+因此，我最近把 dotfiles 整理成了三条主线：
 
-- OS 和 machine 的差异尽量用 Nix 吸收
-- AI Agent 的 prompt、skill、hook 集中到 `.agent`
-- 变化快的 CLI tool 用 mise 管理
+- 操作系统和机器之间的差异，尽量用声明式包管理工具 Nix 来吸收
+- AI Agent 的 prompt、skill 和 hook 统一收进 `.agent` 目录
+- 更新频繁的 CLI 工具交给版本管理工具 mise 来管
 
-单独看都很普通。不过这三点凑齐之后，即使换到另一台 machine，也能从同样的前提开始工作。
+单看每一条都很平常，但三件事凑齐之后，换到另一台机器也能在同样的前提下开工。
 
 ## 确定用 Nix 统一哪些部分
 
-现在我的 dotfiles 分成两个 profile：macOS 用 `full`，Linux 用 `cli`。`full` 包括 nix-darwin、Home Manager、GUI 应用、macOS defaults、配置文件、mise 和 Neovim。`cli` 则以 CLI 为中心，更容易在 Ubuntu 等环境中使用。
+现在的 dotfiles 分成了面向 macOS 的 `full` 和面向 Linux 的 `cli` 两种 profile。`full` 整合了通过 Nix 管理 macOS 系统设置和应用的 nix-darwin，以及管理用户级工具和配置的 Home Manager，涵盖 GUI 应用、macOS 的 `defaults` 系统设置、配置文件、mise 和 Neovim。`cli` 则是以命令行工具为主的轻量配置，适合在 Ubuntu 等 Linux 环境中使用。
 
-macOS 和 Linux 不需要完全一样。硬要做成完全一样，反而会在 GUI 应用和 OS 特有的设置上吃苦头。但我还是希望 CLI 用起来一致。`zsh`、`git`、`rg`、`mise`、`uv`、Neovim 这些东西一致时，换到另一台 machine 时的别扭感会少很多。
+强行让 macOS 和 Linux 保持完全一致，在 GUI 应用和系统特有设置上肯定会很别扭，但命令行里的操作手感还是尽量统一比较好。只要 Shell `zsh`、版本控制 `git`、高速搜索 `rg`、工具管理 `mise`、Python 包管理 `uv` 和编辑器 Neovim 保持一致，切到另一台机器时的违和感就会少很多。
 
-因此 `flake.nix` 处理 `aarch64-darwin`、`x86_64-darwin`、`aarch64-linux` 和 `x86_64-linux`。macOS 上我使用 nix-darwin 和 Home Manager，Linux 上使用 Home Manager。
+因此，用于汇总 Nix 配置和依赖的 `flake.nix` 同时覆盖了四个平台：macOS 的 `aarch64-darwin`、`x86_64-darwin`，以及 Linux 的 `aarch64-linux`、`x86_64-linux`。macOS 上同时使用 nix-darwin 和 Home Manager，Linux 上则单独使用 Home Manager。
 
-不过，我并不想把所有东西都放进 Nix。像 zsh 和 Neovim 这样想声明式固定的东西放到 Nix 侧。终端设置、bash 启动文件、`mise` config、本地配置模板等更自然地放在 home 里的东西，则交给 chezmoi。有这个分工后，修改时就更容易判断应该写在哪里。
+与此同时，Nix 和 chezmoi 的分工也很明确。像 `zsh` 和 Neovim 这样希望用声明式配置固定下来的部分放在 Nix 这边；终端配置、bash 启动文件、`mise` 配置和本地配置模板这类自然放在主目录里的文件，则交给 chezmoi。有了这个边界，每次想改配置时就不太会纠结该往哪边写。
 
-对我来说，Nix 是放那些每次都希望以同样方式安装的东西的地方。反过来，如果把还想反复试验的设置也全部放进去，每次修改都会觉得很笨重。
+对我来说，Nix 用来放那些需要在所有环境里始终保持一致的东西。如果连还在反复试错的配置也塞进 Nix，每次改动都会觉得流程太重。
 
 ## 把交给 AI 的前提集中到 `.agent`
 
-我把 AI CLI agent 相关文件集中放在 `dotfiles/.agent/`。这里有通用 prompt `AGENTS.md`、按 agent 区分的设置 `apps/`、通用 hook `hooks/`、供 Codex 兼容 agent 和 Waza 使用的 `skills/`，以及每个 skill 的 `evals/`。
+所有与 AI CLI agent 相关的文件都集中在 `dotfiles/.agent/` 下。里面包括给所有 agent 共用的说明文件 `AGENTS.md`、各 agent 单独配置所在的 `apps/`、任务前后自动执行的通用 `hooks/`、供 Codex 兼容 agent 和 skill 评估工具 Waza 使用的 `skills/`，以及用来验证各个 skill 行为的 `evals/`。
 
-使用 AI Agent 时，很容易只看模型能力和 prompt 写法。当然这些也重要。但实际反复使用后，差别其实出现在更不起眼的地方。某个 agent 有最新的注意事项，另一个还在用旧 prompt。某台 PC 有必要的 skill，另一台没有。hook 的行为因 tool 而异，即使是同样的请求，留下的工作日志和验证记录也不一样。
+使用 AI Agent 时，大家往往更关注模型能力或 prompt 怎么写。这些当然重要，但用久了会发现，真正拉开差距的常常是更不起眼的细节：某个 agent 已经加上了最新注意事项，另一个却还在读旧版；某台电脑装了必需的 skill，另一台却没有；如果不同工具的 hook 行为不一致，哪怕提的是同样的需求，留下的日志和校验结果也会不一样。
 
-在人类看来，这些可能只是小差异。但对 agent 来说，这意味着它能读到的前提不同。前提不同，做出来的工作也会不同。
+在人看来只是微小的差别，对 agent 来说却是能读到的前提本身变了，前提一变，产出的结果也会跟着变。
 
-所以，我不再把 prompt 和 skill 直接放进每个 tool 的配置目录，而是以 dotfiles 为准。`dotfiles/.agent/sync.sh` 调用 `scripts/setup_agent_files.sh`，向各个 tool home 创建 symlink。这样一来，无论哪台 PC 上的哪个 agent，读到的 prompt 和 skill 都指向同一份文件。如果把 AI Agent 当作开发环境的一部分，那么交给 agent 的前提也应该纳入 version control。
+于是我不再把 prompt 和 skill 直接放进各个工具的配置目录，而是以 dotfiles 为唯一来源。通过 `dotfiles/.agent/sync.sh` 调用 `scripts/setup_agent_files.sh`，在各个工具的配置目录里创建指向实际文件的符号链接（symlink）。这样无论在哪台电脑上用哪个 agent，读到的都是同一份 prompt 和 skill。既然把 AI Agent 当作开发环境的一部分，交给它的前提同样应该纳入版本管理。
 
 ## 用 mise 跟上快速的变化
 
-只有 Nix 和 `.agent` 还不够，因为 agent 周边的 CLI 变化很快。`codex`、`claude-code`、`opencode`、`cursor-agent`、`devin` 等，稍微放着不管，情况就会变。完全交给 OS package manager 太慢，而手动安装又太容易忘。
+agent 周边的 CLI 工具更新节奏太快，所以我把 mise 和 Nix、`.agent` 搭配起来用。`codex`、`claude-code`、`opencode`、`cursor-agent`、`devin` 这类工具只要放着不管一阵子，情况就已经变了。交给系统包管理器跟不上节奏，每次手动重装又很容易忘记更新。
 
-这部分我交给了 mise。`config/mise/config.toml` 里列出了 `bun`、`node`、`go`、`python`、`uv`、`rust`、`chezmoi` 等开发工具，也列出了 `codex`、`claude-code`、`opencode`、`npm:@github/copilot`、`npm:openclaw`、通过 `pipx` 安装的 Hermes Agent、`http:devin`、`http:cursor-agent` 等 AI CLI。
+因此，我把开发工具和 AI CLI 的版本管理都交给了 mise。配置文件 `config/mise/config.toml` 里除了 `bun`、`node`、`go`、`python`、`uv`、`rust`、`chezmoi` 等常规开发工具，也列出了各种 AI CLI，包括 `codex`、`claude-code`、`opencode`、`npm:@github/copilot`、`npm:openclaw`、通过 `pipx` 安装的 Hermes Agent，以及 `http:devin` 和 `http:cursor-agent`。
 
-使用 mise 后，每个 tool 用哪个 release line 都能记在文件里。再让它和 `home/.chezmoitemplates/mise-config.toml` 保持一致，它也就和实际展开到 home 目录的设置对应起来了。
+统一交给 mise 后，每个工具跟踪哪个版本线都能清楚地留在配置文件里。再配合 chezmoi 模板 `home/.chezmoitemplates/mise-config.toml` 保持内容一致，就能和部署到主目录里的实际配置一一对应。
 
-更新也分开处理。`mise run nix-update` 更新 Nix 管理的 tool，`mise run mise-update` 更新 mise 管理的 tool，`mise run package-update` 同时更新 Nix 和 mise。如果要把 `node@22` 这样的 major line 往上提，我会先明确修改 `config/mise/config.toml`。
+更新任务也按用途做了拆分：`mise run nix-update` 更新 Nix 管理的工具，`mise run mise-update` 更新 mise 管理的工具，`mise run package-update` 则把两边一起更新。像升级到 `node@22` 这样需要切换主版本线时，我会先手动修改 `config/mise/config.toml`。
 
-对待更新，我觉得这样的方式正好。停止更新就会很快变旧，而不假思索地更新，又可能改变昨天还能正常工作的前提。写进 mise 后，至少可以以 diff 的形式看到这种变化。
+我觉得这样对待更新的节奏刚刚好。完全不更新很快就会过时，盲目跟着升级又容易把昨天还能正常工作的环境搞坏。把版本写进 mise 配置文件，至少每次变动都能通过 diff 看得清清楚楚。
 
 ## 作为盆栽的 dotfiles
 
-说到底，dotfiles 很像盆栽。盆栽定型之后，也要修剪长出来的部分、换盆，一点点地持续打理。
+说到底，我觉得 dotfiles 很像盆栽。盆栽定型之后，还是要不时剪掉长长的枝条、换换盆，一点点持续打理。
 
-如果只是增加新 tool，很快就会变得拥挤。不用的 GUI 应用要从 package list 中移除。能从 Homebrew 迁到 Nix 的就迁过去。修改 agent prompt 时，也要检查 sync 和 test。加入外部 skill 时，要在 `upstreams.json` 里记录来源和固定 commit，review 后再更新。
+如果只顾着往里加新工具，环境很快就会变得拥挤。所以我会把不再使用的 GUI 应用从软件包清单里删掉，把能从 macOS 包管理器 Homebrew 迁到 Nix 的东西逐步迁过去。改了 agent 的 prompt 就顺手跑一遍同步和测试；引入外部 skill 时，则先在 `upstreams.json` 里记下来源和固定的 commit，看过内容确认没问题再更新。
 
-最近我也做了不少这样的维护。让 Nix 的 user 解析变成动态。修正 nix-darwin 的 primary user。从 managed apps 中移除 Discord、Cinebench、Bitwarden。把 agent logging 和 local wiki 的使用规则写成文档。
+最近我也陆陆续续做了不少这类小修整：把 Nix 这边的用户名解析改成动态获取，修好了 nix-darwin 的 primary user 配置，从受管应用列表里移除了 Discord、Cinebench 和 Bitwarden，还把 agent 日志记录和 local wiki 的使用规范写进了文档。
 
-每个改动单独看都很小，也不是什么华丽的新功能。但这些小整理积累起来，环境就会更贴合现在的生活。
+单独看每一项都很不起眼，但这些小整理日积月累下来，开发环境就会一点点贴合当下真实的工作方式。
 
 ## 结语
 
-随着交给 AI Agent 的工作增加，我自己直接写的代码行数也许会减少。但环境如何构建，反而会变得更重要。
+交给 AI Agent 的活越多，人亲手写的代码可能会变少，但把底层环境收拾妥当这件事反而变得更重要了。
 
-Agent 读取的 prompt 从哪里来？skill 是哪个 revision？hook 在另一台 PC 上也会同样运行吗？CLI tool 按什么粒度更新，需要时能不能回退？Nix、mise、chezmoi 的职责在哪里分开？
+具体来说，Agent 读取的 prompt 放在哪里、skill 停在哪个版本、hook 换到另一台电脑能不能照常生效，以及 CLI 工具的更新粒度、回退方式和 Nix、mise、chezmoi 之间的职责划分，都会直接影响结果。这些地方如果含糊不清，AI 帮忙干活的可复现性也会跟着变差；反过来，只要把这些理顺，AI Agent 就能成为趁手又稳定的工具。
 
-这些点如果模糊，AI 辅助工作的可复现性也会模糊。反过来，如果这些点整理好了，AI Agent 就会成为稳定的工具。
-
-对我来说，dotfiles 已经不只是 shell alias 集合了。它是一起培育多台 PC、Nix package set、mise tool、chezmoi source state、AI Agent prompt、skill、hook 和 eval 的地方。偶尔回头看看，移除已经不适合现在生活的设置，再加入新需要的东西。这种程度的普通维护，我想一直做下去。
+现在的 dotfiles 对我而言，就是把跨多台电脑的 Nix 软件包配置、mise 工具链、chezmoi 配置文件，以及 AI Agent 的 prompt、skill、hook 和 eval 集中在一起打理的地方。隔一阵子回头看看，去掉不再合身的旧配置，补上新需要的东西，这种平平常常的维护，我打算一直坚持下去。
