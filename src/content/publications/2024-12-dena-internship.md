@@ -9,5 +9,5 @@ links:
 tags: [internship, go, slack, google-cloud, workstyle]
 abstract: DeNAでの内定者インターンシップについて書いた技術ブログ記事です。
 headerImage: https://engineering.dena.com/blog/2024/12/intern_report_quickmtg/cover.png
-headerAlt: ヘッダー画像
+headerAlt: DeNA インターンシップ体験記のカバー画像
 ---

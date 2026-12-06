@@ -6,20 +6,21 @@ headerAlt: Illustration du vibe coding
 
 ## Introduction
 
-Cela faisait longtemps que je voulais créer un site pour me présenter, mais faute de temps, je remettais toujours à plus tard. Ces derniers temps, on parle beaucoup du vibe coding, qui consiste à développer en donnant des instructions à des outils comme Claude Code ou Codex au fil d’une conversation. Comme j’avais justement un peu de temps, j’ai essayé de construire ce site de cette façon.
+Je voulais depuis longtemps créer un site personnel pour me présenter, mais faute de temps, je remettais toujours le projet à plus tard. Récemment, le vibe coding, qui consiste à développer en guidant par échange conversationnel des outils d'IA comme Claude Code ou Codex, fait beaucoup parler de lui. Comme j'avais un peu de temps libre, j'ai tenté l'expérience pour monter ce site.
 
 ## Processus
 
-Voici ce que j’ai fait :
+Voici les étapes suivies :
 
-- définir les exigences
-- les confier à Codex
-- donner plusieurs retours sur le code généré
-- écrire moi-même les textes de présentation, puis demander à l’IA de les relire
+- Définir les exigences
+- Demander l'implémentation à Codex
+- Faire plusieurs allers-retours de retours et corrections sur le code généré
+- Rédiger moi-même la présentation personnelle, puis la faire relire par l'IA
 
 ### Définition des exigences
 
-Comme j’utilise ChatGPT Plus, je suis parti de là. J’ai donné à GPT des idées de routes et de stack technique sous forme de liste, puis je lui ai demandé de les transformer en cahier des charges.
+Comme j'utilise déjà ChatGPT Plus, je suis parti de là. J'ai envoyé à ChatGPT une liste à puces des routes du site et de la stack technique pour lui demander de rédiger le cahier des charges.
+
 
 <details>
 <summary>Demande</summary>
@@ -289,18 +290,19 @@ Définition des exigences pour un site web personnel. UI/UX moderne avec TypeScr
 ```
 </details>
 
+
 ### Demande à Codex
 
-J’ai installé Codex et je l’ai configuré en m’appuyant sur l’article ci-dessous. Je lui ai ensuite transmis le cahier des charges, puis j’ai fait avancer le développement à partir de là.
+J'ai installé et configuré Codex en suivant l'article ci-dessous, puis je lui ai transmis les exigences pour lancer le développement.
 
 https://zenn.dev/dely_jp/articles/codex-cli-matome#%E3%81%AA%E3%81%9C%E4%BB%8A%E3%80%81codex-cli%E3%81%8C%E8%A9%B1%E9%A1%8C%E3%81%AA%E3%81%AE%E3%81%8B%EF%BC%9F
 
 ### Retours sur le résultat généré
 
-Je lançais le site, j’indiquais brièvement les points qui me gênaient et je laissais Codex corriger. J’ai répété l’opération plusieurs fois.
+J'ai fait tourner le site généré, signalé en quelques mots les points qui me gênaient et laissé Codex corriger le tout sur plusieurs itérations.
 
 ## Impressions
 
-Sans presque rien implémenter moi-même, j’ai obtenu en peu de temps une page réellement utilisable. Dans ChatGPT Plus, je gardais Reasoning Effort sur high et je n’ai jamais atteint la limite de débit.
+Sans presque rien coder moi-même, j'ai obtenu rapidement un site tout à fait utilisable. J'ai laissé Reasoning Effort (le réglage qui détermine la profondeur du raisonnement) sur high dans ChatGPT Plus du début à la fin, sans jamais atteindre de limite d'utilisation.
 
-Dès qu’on a un minimum d’expérience pratique, on peut tout à fait développer avec un coding agent. En plus, c’était assez peu stressant.
+Développer avec un coding agent se passe sans accroc dès qu'on a un minimum d'expérience pratique, et le tout reste plutôt confortable.

@@ -10,59 +10,67 @@ legacyAnchors:
 
 I moved this site from Next.js to Astro.
 
-It was not because I had started to hate Next.js. It was not causing me real problems either. But when I looked at what this site actually does, Next.js had begun to feel a little too large for it. It has a blog, links, publications, language switching, and dark mode. Most of it is a static site. Still, I was carrying App Router, static export, image optimization, and Cloudflare Pages configuration. It worked, of course, but the site had more baggage than its size called for.
+The site only has a blog, links, a publications list, language switching, and dark mode, making it almost entirely static. Carrying Next.js App Router, static export, image optimization, and Cloudflare Pages configuration felt oversized for what the site actually does. Everything worked, yet the setup carried more machinery than it needed.
 
-This time I stopped rewriting things by hand and handed almost all of the work to Codex as one continuous job: the implementation, the before-and-after measurements, the tests, the fixes for failed checks, and the review follow-up.
-
-"I let AI do it" sounds a bit sloppy. What I actually did was give it a detailed list of things it must not break, then let it run to the end.
+Instead of rewriting it piece by piece myself, I handed almost the entire migration to Codex as one continuous task: implementation, before-and-after measurements, testing, fixing failures, and addressing reviewer feedback. The title says I handed it off, though my actual role was specifying what must not break and seeing the work through to the end.
 
 ## What I wanted to change
 
-The goal was not to jump onto a fashionable framework. Most pages on this site are decided at build time. There is no login. There is almost no need to return dynamic content from a server. There are React components, but they do not all need to run on the client all the time. Given that, it is easier to treat a static site as a static site.
+Most pages on this site are fixed at build time, with no login system and almost no need to assemble pages dynamically on a server. While the UI uses React components, the browser does not need to run client-side JavaScript across the entire page at all times. Treating a static site as a static site is simply easier.
 
-With Astro, pages live under `src/pages/**`, and Astro can own the shared layout. Only the React components that need client-side behavior stay as islands. That split fit this site well.
+With Astro, pages live under `src/pages/**` and Astro handles the shared layout. The site outputs static HTML overall while embedding only the React components that need interactive browser behavior, such as click handling, as isolated parts. Astro calls this pattern islands, and it fit this site well.
 
-But a framework migration is not done just because the page looks right. URLs, SEO, OGP, sitemap, RSS, Cloudflare Pages, accessibility, language switching, and the theme toggle are all easy places to miss things.
+Even so, migrating a framework requires preserving more than visual appearance. URLs, SEO, OGP metadata, sitemap, RSS, Cloudflare Pages configuration, accessibility, language switching, and the theme toggle are all easy to overlook.
 
 ## How I asked Codex
 
-I did not simply tell Codex, "migrate this to Astro." I told it to preserve the existing appearance, URLs, SEO, accessibility, and Cloudflare Pages deployment path. I told it to compare build time, output size, and Lighthouse results before and after the migration. I also asked it to pass lint, typecheck, Vitest, E2E, and preview smoke checks, then have a separate read-only reviewer inspect the result.
+Rather than asking Codex simply to "migrate to Astro," I gave it a full set of requirements up front:
 
-Handing AI only an implementation plan is risky. This is especially true for migrations. A page can display correctly while the sitemap is wrong, OGP metadata is missing, or Cloudflare cache headers still point at the old path. So I pinned down the definition of done before any implementation details.
+- Preserve existing appearance, URLs, SEO, accessibility, and the Cloudflare Pages deployment path
+- Compare build time, output size, and Lighthouse scores before and after migration
+- Pass lint, typecheck, Vitest, E2E tests, and verification in a preview environment
+- Have a separate read-only reviewer inspect only the diff at the end without editing code
+
+When delegating a migration to AI, sharing only an implementation direction is risky. Pages can render fine while the sitemap is broken, OGP meta tags are missing, or Cloudflare cache headers still point to old paths. Defining the acceptance criteria first mattered more than dictating step-by-step implementation details.
 
 ## Taking a baseline first
 
-Before the migration, Codex measured the existing Next.js version. It ran `bun run build`, checked output size, inspected representative HTML sizes, ran lint, Vitest, Playwright E2E, and collected Lighthouse results for mobile and desktop.
+Before touching the migration, I had Codex measure the existing Next.js site as a baseline (a reference snapshot for comparison). It recorded `bun run build`, output size, key HTML file sizes, lint, Vitest, Playwright E2E tests, and Lighthouse results for mobile and desktop.
 
-It was plain work, but that measurement may have helped the most. Migration replaces something that already works, so without a baseline it is hard to tell whether the result is better, broken, or only working by chance. In this case, build time and output size improved clearly, so I was glad the baseline existed.
+It was unglamorous work, yet in hindsight it may have been the most useful step. Because a migration replaces something that already works, you cannot tell without a reference point whether the new version actually improved, broke something quietly, or only appears to work by luck. Seeing build time and output size drop clearly made taking that baseline worthwhile.
 
 ## What actually changed
 
-The Next.js App Router under `src/app/**` disappeared and was replaced by Astro routes under `src/pages/**`. The shared layout moved to `BaseLayout.astro`, and the existing React components remained only where they were needed as Astro islands. It was not a full rewrite; I kept the UI components as much as possible. What I wanted to change was the boundary with the framework.
+Next.js App Router under `src/app/**` was removed and replaced by Astro pages under `src/pages/**`. The shared layout moved to `BaseLayout.astro`, and existing React components stayed only as Astro islands where interactivity is required. I kept the UI components intact as much as possible and swapped only the boundary touching the framework.
 
-Small local wrappers replaced `next/link`, `next/image`, and `next/navigation`. I also removed `next-themes` and `nuqs`, and kept only the behavior this site actually needs as local code. RSS, sitemap, robots, metadata, OGP, and JSON-LD are now generated on the Astro side. I also switched the Cloudflare Pages workflow to the Astro build.
+Small local wrappers replaced `next/link`, `next/image`, and `next/navigation`. I also removed `next-themes` (used for theme switching) and `nuqs` (a library that manages URL query parameters as state), replacing them with minimal local code covering only what this site needs. RSS, sitemap, robots, metadata, OGP, and JSON-LD now generate on the Astro side, and the Cloudflare Pages workflow builds with Astro.
 
-All of these are plain replacements. Removing the framework's assumptions one at a time mostly came down to this kind of work.
+Each change was straightforward on its own; peeling away framework assumptions one by one mostly came down to replacements like these.
 
 ## Where it got stuck
 
-The biggest issue was hydration. Things that naturally ran as client components in Next.js do not run in Astro unless directives such as `client:load` are set explicitly. The first E2E run failed outright.
+The biggest snag was hydration, the step that attaches browser-side JavaScript to static HTML so interactive controls respond. Components that ran automatically as client components in Next.js stay inert in Astro unless given an explicit directive such as `client:load` to hydrate on page load. As a result, the first E2E test run failed outright.
 
-The active state of the language switch was wrong on English pages. The theme toggle stayed as a placeholder. The Publications filter did not work. When entering a blog detail page from an English page, the date was still formatted in Japanese. These are all problems you would miss if you only glanced at the page.
+Every failure was the kind of bug easy to miss with a quick visual check:
 
-Codex fixed them while reading the E2E failure logs. It passed the current pathname from Astro to the Header, put the theme provider inside the Header island, and hydrated the Publications page itself. The work was the same kind of thing I would have done by hand. The difference was how fast the loop went. It patiently kept reading logs, forming a hypothesis, fixing the code, and rerunning the tests.
+- The language switch active state was wrong on English pages
+- The theme toggle stayed stuck as a placeholder
+- The Publications filter did not respond
+- Opening a blog detail page from an English page formatted the date in Japanese
+
+Reading the E2E failure logs, Codex worked through each issue one by one: passing the current pathname from Astro into the Header, moving the theme provider inside the Header island, and hydrating the Publications page itself. The debugging steps matched what I would have done by hand, except the loop ran much faster as it read logs, formed a hypothesis, patched the code, and re-ran tests.
 
 ## What the reviewer caught
 
-After the site worked end to end, I asked a separate read-only reviewer to inspect the diff. The sitemap still contained publication detail URLs that did not actually exist. Blog article OGP metadata such as `article:published_time` was missing. Cloudflare headers still targeted `/_next/static/*` instead of Astro's `/_astro/*`.
+Once everything appeared to work, a separate read-only reviewer inspected the diff and caught several gaps. The sitemap still listed publication detail URLs that do not exist, blog articles were missing OGP metadata such as `article:published_time`, and Cloudflare headers still targeted `/_next/static/*` instead of Astro's `/_astro/*`.
 
-These are hard to notice by just using the site. The page displays. Links work. But SEO and deployment details are still broken.
+All of these are easy to miss while clicking around the site, since pages render and links work even while SEO and deployment details are quietly broken.
 
-After the review, Codex fixed the sitemap, article metadata, cache headers, and base path handling. At the end, it inspected the generated HTML directly and confirmed the meta tags were present. That review was worth adding. When AI reviews what AI wrote, it can miss things under the same assumptions. Just adding a second perspective changes the kinds of problems you find.
+Following the review, Codex fixed the sitemap, article metadata, cache headers, and base path handling, then opened the generated HTML directly to confirm the meta tags were actually present. When an AI reviews code it wrote itself, it can share the same blind spots; bringing in a second perspective surfaced a different class of issues.
 
 ## Numbers before and after
 
-In the final state, the following checks passed:
+In the final run, every check passed:
 
 - TypeScript
 - lint
@@ -72,20 +80,22 @@ In the final state, the following checks passed:
 - Astro build
 - Visual smoke checks with Playwright
 
+Here are the build time and output size comparisons before and after migration:
+
 | Item | Next.js | Astro |
 | --- | ---: | ---: |
 | build time | 26.74s | 3.41s |
 | static output | 11M | 5.5M |
 | framework cache/output | `.next` 184M | `.astro` 12K |
 
-Build time dropped to an eighth of what it was. Output size is half.
+Build time fell to one-eighth of the original, and static output shrank by half.
 
-Lighthouse improved on every checked desktop route. Mobile improved on almost every route too. The blog detail performance score dropped by one point, from `72` to `71`, but LCP improved from `11040ms` to `8836ms`, and TBT improved from `65ms` to `28ms`. For a personal site of this size, that is a good result.
+Lighthouse scores improved on every measured desktop route and on nearly every mobile route. The blog detail performance score dipped by one point (`72 -> 71`), while LCP (Largest Contentful Paint, how long the main page content takes to render) improved from `11040ms -> 8836ms` and TBT (Total Blocking Time, total time the page is too busy to respond to input) improved from `65ms -> 28ms`. For a personal site of this scale, that is a solid outcome.
 
 ## Closing
 
-After this migration, I came away thinking that the more I delegate to AI, the more clearly I need to write the completion criteria. If I had only said "migrate this to Astro," it probably would have reached the point where the site appeared to work. But once URLs, SEO, deployment, performance, E2E, and review are included, defining the conditions first matters a lot.
+The main takeaway from this migration is that the wider the scope you hand to AI, the more carefully you should write the completion criteria. Asking simply to "migrate to Astro" will likely get pages rendering, yet keeping URLs, SEO, deployment config, performance, E2E tests, and review intact depends on spelling out those conditions up front.
 
-The biggest human job was deciding what must not break. I barely wrote any code. For a personal site of this size, if the build and tests run reliably, AI-led framework migration is realistic. But if the human side does not own the definition of done, the migration can easily stop at "it looks fine."
+My main job as the human was deciding what must not break, and I wrote almost no code myself. For a personal site with working builds and tests, an AI-led framework migration is practical. Without clear human criteria for what "done" means, however, it is easy to end up with a migration that only looks fine on the surface.
 
-Next time I do a similar migration, I will add snapshot tests for SEO metadata and sitemap URLs before starting. Those were the points the reviewer caught this time, so I want automated checks guarding them from the start.
+Next time I run a migration like this, I will add snapshot tests for SEO metadata and sitemap URLs before starting. Those were the exact gaps the reviewer caught, and I want automated checks guarding them from day one.
