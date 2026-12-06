@@ -18,7 +18,7 @@
   desc: ソースコードとプロジェクト
   iconUrl: /images/links/github.svg
   category: Social
-- title: Huggingface
+- title: Hugging Face
   url: https://huggingface.co/iamtatsuki05
   desc: モデル・データセット・アプリ
   iconUrl: /images/links/huggingface.svg

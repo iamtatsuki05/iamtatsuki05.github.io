@@ -8,80 +8,78 @@ legacyAnchors:
 
 ## Introduction
 
-J'aime les dotfiles.
+J'aime beaucoup les dotfiles, cet ensemble de fichiers de configuration pour divers outils placés dans le répertoire personnel.
 
-Ou plutôt, je ne peux plus les laisser tranquilles. Avant, il suffisait d'y mettre des alias de shell et des réglages Neovim. Ce n'est plus le cas. Ajouter un PC, travailler dans un environnement Linux, changer d'AI Agent, suivre les mises à jour des CLI tools : à chaque fois, ce qui est installé d'un environnement à l'autre diverge un peu plus.
+Plus que de l'affection, c'est devenu quelque chose que je ne peux plus laisser de côté. Autrefois, quelques alias (des raccourcis de commandes du shell) et ma configuration pour l'éditeur de texte Neovim suffisaient largement. Mais récemment, en multipliant les machines, en travaillant sous Linux, en changeant d'AI Agent et en suivant les mises à jour d'outils CLI, de petits décalages ont fini par apparaître entre ce qui est installé d'un environnement à l'autre.
 
-Ce sentiment se retrouve tel quel dans les commits récents de `dotfiles`. Le 2026-04-25, j'ai fait la migration vers chezmoi et le nettoyage autour de Nix. Depuis, j'ai continué à retoucher Nix, mise, les réglages d'AI Agent, les skills, les evals et les hooks.
+Ce constat se retrouve directement dans les commits récents de mon dépôt `dotfiles`. Le 2026-04-25, j'ai migré vers chezmoi (un outil qui déploie et gère les fichiers de configuration du répertoire personnel) et réorganisé la partie Nix (qui décrit les paquets et l'environnement de manière déclarative). Depuis, en plus de Nix et de mise (un gestionnaire de versions pour les outils de développement), je continue d'ajuster la configuration des AI Agents, les skills (des procédures de travail réutilisables), les evals qui en mesurent la qualité et les hooks exécutés avant et après chaque action.
 
-Mes dotfiles sont désormais moins un endroit où déposer des fichiers de configuration qu'une infrastructure de mon quotidien. À force de travailler sur plusieurs PC et avec plusieurs agents, j'en suis venu à me dire que tout cela se dérègle vite si je n'y touche pas régulièrement. Je raconte donc ici mes derniers travaux d'entretien en les comparant à un bonsaï.
+En passant sans cesse d'une machine et d'un agent à l'autre, les dotfiles sont devenus l'infrastructure quotidienne de mon travail, qui se dégrade vite dès qu'on cesse de s'en occuper. Voici comment j'entretiens cet ensemble, à la manière d'un bonsaï.
 
 ## Le problème
 
-Dans mon cas, je n'ai pas qu'un seul environnement. J'ai mon macOS de tous les jours, des environnements CLI sous Linux, des répertoires de travail pour la recherche et les cours, et je n'utilise pas que Codex comme AI Agent. Plus les outils comme `codex`, `claude-code`, `copilot`, `cursor-agent`, `devin`, `hermes` et `opencode` se multiplient, plus il m'arrive de croire travailler dans les mêmes conditions alors que les présupposés diffèrent.
+Je circule régulièrement entre plusieurs environnements : mon macOS principal, des environnements CLI sous Linux, ainsi que des répertoires distincts pour la recherche et les cours. J'utilise aussi plusieurs AI Agents, dont `codex`, `claude-code`, `copilot`, `cursor-agent`, `devin`, `hermes` et `opencode`. Plus les outils s'accumulent, plus j'ai l'impression de faire le même travail alors que les présupposés de départ diffèrent.
 
-La solution naïve consiste à corriger les réglages sur chaque PC et dans chaque tool au moment où le problème apparaît. Cela marche. Mais pas longtemps. On ne sait plus ce qui est installé où. On ne sait plus quel prompt est lu par quel agent. On pense avoir installé la nouvelle version d'un tool, alors qu'un autre environnement en est resté à l'ancienne.
+La solution la plus simple consiste à corriger chaque machine et chaque outil sur le moment, mais elle atteint vite ses limites. On finit par ne plus savoir ce qui est installé où ni quel prompt lit chaque agent, tandis qu'un outil qu'on pensait à jour reste ancien sur un autre poste.
 
-Si seuls des humains utilisaient l'environnement, la mémoire pourrait compenser en partie. Dès que je confie le travail à des AI Agents, ce n'est plus possible. Le travail d'un agent dépend fortement des réglages et des fichiers qu'il peut lire sur place. Si l'environnement a dérivé, les résultats dérivent aussi.
+Quand seul un humain utilise l'environnement, la mémoire compense quelques écarts. Dès qu'on confie le travail à un AI Agent, sa sortie dépend directement des configurations et des fichiers qu'il trouve sur place. Si l'environnement dérive, les résultats dérivent avec lui.
 
-Ces derniers temps, mes dotfiles évoluent donc dans ces directions :
+Pour garder tout cela aligné, j'organise désormais mes dotfiles autour de trois axes :
 
-- absorber autant que possible les différences d'OS et de machine avec Nix
-- rassembler les prompts, skills et hooks d'AI Agent dans `.agent`
-- gérer les CLI tools qui changent vite avec mise
+- Absorber autant que possible les différences d'OS et de machine grâce à Nix, un gestionnaire de paquets déclaratif
+- Rassembler les prompts, skills et hooks des AI Agents dans le répertoire `.agent`
+- Gérer les outils CLI qui évoluent vite avec mise, un gestionnaire de versions
 
-Chaque élément est banal isolément. Mais une fois ces trois points réunis, je peux commencer à travailler à partir des mêmes présupposés sur n'importe quelle machine.
+Pris séparément, chacun de ces points reste classique. Réunis, ils me permettent de repartir sur les mêmes bases en changeant de machine.
 
 ## Décider ce que Nix doit aligner
 
-Dans mes dotfiles actuels, je distingue deux profils : `full` pour macOS et `cli` pour Linux. Le profil `full` inclut nix-darwin, Home Manager, les applications GUI, les macOS defaults, les fichiers de configuration, mise et Neovim. Le profil `cli` est centré sur les outils CLI et plus facile à utiliser dans des environnements comme Ubuntu.
+Mes dotfiles distinguent deux profils : `full` pour macOS et `cli` pour Linux. `full` associe nix-darwin (qui gère les réglages système et applications macOS via Nix) et Home Manager (qui gère les outils et configurations au niveau utilisateur) pour couvrir les applications graphiques, les réglages système `defaults` de macOS, les fichiers de configuration, mise et Neovim. Le profil `cli` se concentre sur la ligne de commande et reste pratique sur des systèmes Linux comme Ubuntu.
 
-macOS et Linux n'ont pas besoin d'être identiques. Essayer de les rendre identiques devient même douloureux dès que l'on touche aux applications GUI et aux réglages propres à l'OS. Je veux tout de même retrouver le même confort en CLI. Si `zsh`, `git`, `rg`, `mise`, `uv` et Neovim sont alignés, on se sent beaucoup moins dépaysé en arrivant sur une autre machine.
+Vouloir rendre macOS et Linux strictement identiques coince vite sur les applications graphiques et les réglages propres à chaque OS, mais aligner le confort en ligne de commande change déjà beaucoup de choses. Retrouver partout le shell `zsh`, `git` pour le suivi de version, `rg` pour la recherche rapide, `mise` pour gérer les outils, `uv` pour les paquets Python et Neovim réduit nettement le dépaysement quand on passe sur une autre machine.
 
-C'est pourquoi `flake.nix` prend en charge `aarch64-darwin`, `x86_64-darwin`, `aarch64-linux` et `x86_64-linux`. Sur macOS, j'utilise nix-darwin et Home Manager. Sur Linux, j'utilise Home Manager.
+C'est pourquoi `flake.nix` (qui centralise la configuration et les dépendances Nix) couvre quatre cibles : `aarch64-darwin` et `x86_64-darwin` pour macOS, `aarch64-linux` et `x86_64-linux` pour Linux. Sur macOS, j'utilise nix-darwin avec Home Manager ; sur Linux, uniquement Home Manager.
 
-Cela dit, je ne veux pas tout mettre dans Nix. Les choses que je veux fixer de façon déclarative, comme zsh et Neovim, vont côté Nix. Les réglages du terminal, les fichiers de démarrage bash, la configuration `mise` et les modèles de configuration locale, qui ont naturellement leur place dans le répertoire personnel, restent dans chezmoi. Cette division rend plus clair l'endroit où écrire chaque changement.
+Je garde en parallèle une frontière nette entre Nix et chezmoi. Ce que je veux figer de façon déclarative, comme `zsh` et Neovim, va dans Nix. Ce qui a sa place naturellement dans le répertoire personnel, comme la configuration du terminal, les fichiers de démarrage bash, la configuration de `mise` ou les modèles locaux, reste géré par chezmoi. Cette répartition évite d'hésiter sur l'endroit où appliquer une modification.
 
-Pour moi, Nix est l'endroit où je mets ce qui doit être installé de la même manière à chaque fois. À l'inverse, si j'y mets aussi les réglages avec lesquels je veux encore expérimenter, chaque modification devient pesante.
+Pour moi, Nix sert à ce qui doit être installé à l'identique partout. Y placer des réglages encore en phase d'essai rend chaque ajustement trop lourd.
 
 ## Rassembler dans `.agent` les présupposés destinés à l'IA
 
-Je rassemble les fichiers liés aux AI CLI agents dans `dotfiles/.agent/`. On y trouve le prompt commun `AGENTS.md`, les réglages par agent dans `apps/`, les hooks communs dans `hooks/`, les `skills/` utilisés par les agents compatibles Codex et Waza, ainsi que les `evals/` par skill.
+Les fichiers liés aux AI CLI agents sont regroupés dans `dotfiles/.agent/` : `AGENTS.md` (le fichier d'instructions commun remis à chaque agent), `apps/` pour les réglages propres à chaque agent, `hooks/` pour les scripts communs exécutés avant et après une tâche, `skills/` pour les agents compatibles Codex et Waza (un outil d'évaluation de skills), ainsi que `evals/` pour tester le comportement de chaque skill.
 
-Quand on utilise des AI Agents, on a tendance à regarder surtout la capacité du modèle ou la formulation du prompt. Bien sûr, c'est important aussi. Mais à force de les utiliser, la différence se joue sur des détails beaucoup plus prosaïques. Un agent a les consignes récentes, alors qu'un autre utilise encore un ancien prompt. Un PC possède le skill nécessaire, un autre non. Les hooks se comportent différemment selon les tools, si bien qu'une même demande ne laisse pas les mêmes logs de travail ni les mêmes traces de vérification.
+Quand on utilise des AI Agents, on regarde surtout la qualité du modèle ou la formulation des prompts. Tout cela compte, mais à l'usage répété, la différence se joue souvent sur des détails plus terre-à-terre : un agent dispose des consignes récentes alors qu'un autre lit encore une ancienne version, ou une machine possède un skill indispensable absent sur une autre. Et si les hooks réagissent différemment selon l'outil, une même demande laisse des journaux et des traces de vérification différents.
 
-Pour un humain, ce sont peut-être des détails. Pour un agent, ce sont des présupposés différents. Des présupposés différents produisent un travail différent.
+Ce qui paraît anodin pour un humain change complètement le contexte lisible par un agent, et des présupposés différents produisent des résultats différents.
 
-J'ai donc arrêté de placer directement les prompts et skills dans le répertoire de configuration de chaque tool : ce sont les dotfiles qui font foi. `dotfiles/.agent/sync.sh` appelle `scripts/setup_agent_files.sh` et crée des symlinks dans le home de chaque tool. Ainsi, sur n'importe quel PC et pour n'importe quel agent, le prompt et les skills lus pointent vers les mêmes fichiers. Si les AI Agents font partie de l'environnement de développement, les présupposés qu'on leur donne doivent eux aussi être versionnés.
+J'ai donc cessé de déposer prompts et skills directement dans le répertoire de chaque outil pour faire des dotfiles la source de vérité. `dotfiles/.agent/sync.sh` appelle `scripts/setup_agent_files.sh` afin de créer dans le dossier de configuration de chaque outil des liens symboliques (symlinks) pointant vers les fichiers réels. Ainsi, quel que soit le poste ou l'agent, tous lisent exactement les mêmes prompts et skills. Si les AI Agents font partie de l'environnement de développement, les présupposés qu'on leur fournit doivent aussi être versionnés.
 
 ## Suivre les changements rapides avec mise
 
-Nix et `.agent` ne suffisent pas, parce que les CLI autour des agents changent vite. Dès qu'on laisse `codex`, `claude-code`, `opencode`, `cursor-agent` ou `devin` de côté un moment, la situation a déjà changé. Ils vont trop vite pour être laissés entièrement au package manager de l'OS, mais ils sont trop faciles à oublier si on les installe à la main.
+Les outils CLI liés aux agents évoluent très vite, c'est pourquoi j'ajoute mise à Nix et `.agent`. Des outils comme `codex`, `claude-code`, `opencode`, `cursor-agent` ou `devin` changent vite dès qu'on les laisse de côté. Le gestionnaire de paquets du système ne suit pas ce rythme, et les réinstaller à la main fait vite oublier les mises à jour.
 
-C'est cette partie que je laisse à mise. `config/mise/config.toml` liste des outils de développement comme `bun`, `node`, `go`, `python`, `uv`, `rust` et `chezmoi`, ainsi que des AI CLI comme `codex`, `claude-code`, `opencode`, `npm:@github/copilot`, `npm:openclaw`, Hermes Agent installé via `pipx`, `http:devin` et `http:cursor-agent`.
+Je confie donc la gestion des versions des outils de développement et des CLI IA à mise. `config/mise/config.toml` regroupe des outils classiques comme `bun`, `node`, `go`, `python`, `uv`, `rust` et `chezmoi`, ainsi que des CLI IA : `codex`, `claude-code`, `opencode`, `npm:@github/copilot`, `npm:openclaw`, Hermes Agent installé via `pipx`, `http:devin` et `http:cursor-agent`.
 
-Avec mise, je peux noter dans un fichier quelle release line suit chaque tool. Comme je le garde aligné avec `home/.chezmoitemplates/mise-config.toml`, il correspond aussi à la configuration réellement déployée dans le répertoire personnel.
+Passer par mise permet de consigner dans un fichier la branche de version suivie pour chaque outil. En gardant ce fichier aligné avec le modèle chezmoi `home/.chezmoitemplates/mise-config.toml`, il correspond directement à la configuration réellement déployée dans le répertoire personnel.
 
-Je sépare aussi les mises à jour. `mise run nix-update` met à jour les tools gérés par Nix, `mise run mise-update` met à jour les tools gérés par mise, et `mise run package-update` met à jour Nix et mise ensemble. Pour monter une major line comme `node@22`, je modifie d'abord explicitement `config/mise/config.toml`.
+Les tâches de mise à jour sont aussi séparées par périmètre : `mise run nix-update` met à jour ce que gère Nix, `mise run mise-update` met à jour ce que gère mise, et `mise run package-update` fait les deux d'un coup. Pour monter une branche majeure comme `node@22`, je modifie d'abord explicitement `config/mise/config.toml`.
 
-Cette façon de gérer les mises à jour me paraît juste. Si j'arrête les mises à jour, les outils vieillissent vite ; si je mets à jour sans réfléchir, des présupposés qui tenaient encore hier changent. Comme tout est écrit dans mise, je peux au moins voir ce changement sous forme de diff.
+Ce rythme me convient bien. Arrêter les mises à jour rend vite l'environnement obsolète, tandis que tout monter sans réfléchir casse ce qui fonctionnait la veille. Les noter dans mise permet au moins de voir chaque changement sous forme de diff.
 
 ## Les dotfiles comme bonsaï
 
-Au fond, les dotfiles ressemblent à un bonsaï. Même une fois sa forme donnée, on continue de couper ce qui a poussé, de changer le pot et d'y faire de petits ajustements.
+Au fond, je trouve que les dotfiles ressemblent à un bonsaï. Même une fois la forme trouvée, on continue de tailler les branches qui dépassent, de changer de pot et d'ajuster peu à peu.
 
-Si j'ajoute seulement de nouveaux tools, l'ensemble devient vite encombré. Retirer les applications GUI que je n'utilise plus de la package list. Déplacer vers Nix ce qui peut quitter Homebrew. Quand je modifie un prompt d'agent, regarder aussi la synchronisation et les tests. Quand j'ajoute un skill externe, enregistrer son origine et son commit épinglé dans `upstreams.json`, le relire, puis le mettre à jour.
+À force de seulement ajouter de nouveaux outils, l'environnement s'encombre vite. Je retire donc de la liste les applications graphiques que je n'utilise plus et je déplace vers Nix ce qui peut quitter Homebrew (le gestionnaire de paquets macOS). Dès que je modifie le prompt d'un agent, je vérifie la synchronisation et les tests. Quand j'intègre un skill externe, je note sa source et son commit figé dans `upstreams.json` et je relis son contenu avant toute mise à jour.
 
-J'ai récemment fait plusieurs opérations d'entretien de ce genre. Résoudre dynamiquement l'utilisateur Nix. Corriger le primary user de nix-darwin. Retirer Discord, Cinebench et Bitwarden des managed apps. Formaliser les règles d'agent logging et de local wiki.
+Ces derniers temps, j'ai encore fait plusieurs de ces petits entretiens : résoudre dynamiquement le nom d'utilisateur côté Nix, corriger le réglage `primary user` de nix-darwin, retirer Discord, Cinebench et Bitwarden des applications gérées, et formaliser les règles de journalisation des agents ainsi que l'usage du local wiki.
 
-Pris un par un, chacun de ces changements est petit, et aucun n'est une fonctionnalité spectaculaire. Pourtant, ces petits nettoyages s'accumulent, et l'environnement finit par mieux correspondre à ma vie actuelle.
+Prise isolément, chaque modification paraît modeste. Mises bout à bout, elles ajustent peu à peu l'environnement à ma façon actuelle de travailler.
 
 ## Conclusion
 
-À mesure que je délègue plus de travail aux AI Agents, j'écrirai peut-être moins de code directement. Mais la façon de construire l'environnement devient au contraire plus importante.
+Plus on confie de tâches aux AI Agents, moins on écrit peut-être de code soi-même, mais l'entretien de l'environnement qui sert de socle gagne en importance.
 
-D'où vient le prompt lu par l'agent ? Quelle révision du skill est utilisée ? Les hooks fonctionnent-ils de la même façon sur un autre PC ? À quelle granularité les CLI tools sont-ils mis à jour, et peut-on revenir en arrière ? Où se séparent les responsabilités de Nix, mise et chezmoi ?
+Concrètement, tout repose sur l'emplacement des prompts lus par l'agent, la version des skills, la cohérence des hooks d'une machine à l'autre, la granularité des mises à jour CLI et la possibilité de revenir en arrière, ainsi que la répartition des rôles entre Nix, mise et chezmoi. Tant que ces points restent flous, la reproductibilité du travail confié à l'IA l'est aussi. Une fois qu'ils sont clairs, les AI Agents deviennent des outils fiables.
 
-Si ces points sont flous, le travail confié à l'IA devient difficile à reproduire. S'ils sont en ordre, les AI Agents deviennent des outils stables.
-
-Pour moi, les dotfiles ne sont plus une simple collection d'alias shell. C'est l'endroit où faire grandir ensemble plusieurs PC, un Nix package set, des tools mise, un chezmoi source state, des prompts d'AI Agent, des skills, des hooks et des evals. De temps en temps, je les regarde à nouveau, je retire les réglages qui ne correspondent plus à ma vie actuelle et j'ajoute ce qui est devenu nécessaire. Je veux continuer ce genre d'entretien ordinaire.
+Mes dotfiles sont devenus l'endroit où j'entretiens ensemble les paquets Nix sur plusieurs machines, les outils mise, les fichiers chezmoi ainsi que les prompts, skills, hooks et evals de mes AI Agents. Y revenir de temps en temps, retirer ce qui ne correspond plus à mes habitudes et ajouter ce qui est devenu utile : c'est cet entretien ordinaire que je compte poursuivre.
